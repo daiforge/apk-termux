@@ -1,31 +1,25 @@
-# VMOS ADB APK installation API
+# VMOS Termux APK installation command
 
-After bootstrap extraction, `TermuxInstaller` writes the `install-apk` command to `$PREFIX/bin/install-apk`. Existing non-empty bootstraps are also updated during app startup.
+After bootstrap extraction, TermuxInstaller installs the install-apk command into $PREFIX/bin/install-apk. Existing non-empty bootstraps are also updated during app startup.
 
-## Command
+## Usage
 
 ```bash
 install-apk "$HOME/path/to/app.apk"
 ```
 
-Run this command in host Termux, with ADB connected to the VMOS instance. The command validates the local APK, copies it into VMOS under `/sdcard/Download`, and invokes VMOS's Android `content call` command through `adb shell`.
+Run this command inside VMOS Termux. The APK must be readable by the Termux app. The script calls Android's /system/bin/content command, which invokes the exported ApkInstallProvider in the same Termux app. The provider starts InstallApkActivity, which installs through Android's PackageInstaller.Session API.
 
-Inside VMOS, the Termux APK's `ApkInstallProvider` starts `InstallApkActivity`. The activity installs through Android's `PackageInstaller.Session` API and requests user confirmation when Android requires it.
-
-The provider is exported so Android's shell UID can reach it, but it rejects calls unless the Binder caller UID is 2000 (Android shell). A host-side APK path is never passed directly into VMOS; the APK is pushed first.
+The provider accepts calls from the Termux app's own UID and Android shell UID 2000. It rejects unrelated app UIDs.
 
 ## Requirements
 
-- VMOS is running and connected through ADB.
-- The Termux APK containing this provider is installed inside VMOS.
-- The command is run from host Termux, where `adb` is available.
-- For multiple connected devices, select the intended VMOS device with ADB before running the command.
-
-Android may require enabling "Allow from this source" for Termux and confirming the installation. This implementation does not bypass Android's consent or platform security requirements.
+- The Termux APK containing ApkInstallProvider, InstallApkActivity, and InstallApkStatusReceiver is installed in VMOS.
+- Termux bootstrap setup has completed, so $PREFIX/bin/install-apk exists.
+- Android may require enabling Allow from this source for Termux and confirming the installation. The implementation does not bypass Android consent or platform security requirements.
 
 ## Diagnostics
 
 ```bash
-adb shell content call --uri content://com.termux.apkinstall --method install --arg /sdcard/Download/example.apk
-adb logcat -s TermuxApkInstall TermuxInstaller
+/system/bin/content call --uri content://com.termux.apkinstall --method install --arg "$HOME/path/to/app.apk"
 ```
