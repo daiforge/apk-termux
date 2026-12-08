@@ -94,8 +94,9 @@ public final class InstallApkActivity extends Activity {
             Intent callback = new Intent(this, InstallApkStatusReceiver.class);
             callback.setAction(getPackageName() + ".APK_INSTALL_STATUS." + sessionId);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // PackageInstaller fills the status extras into this explicit callback.
+                flags |= PendingIntent.FLAG_MUTABLE;
             }
             PendingIntent pendingIntent = PendingIntent.getBroadcast(
                 this, sessionId, callback, flags);
