@@ -1,36 +1,38 @@
 # Shell APK installation API
 
-The Termux app exposes an explicit activity that lets a shell script hand an APK file to Android's normal package installer.
+Termux exposes a private, same-UID Android ContentProvider bridge for shell commands. The shell command uses Android's `content call` utility to invoke the provider; the provider opens the Java installation activity, which installs through the Android `PackageInstaller` session API.
 
 ## Command
 
 ```bash
-am start -W \
-  -n com.termux/.app.InstallApkActivity \
-  --es apk_path "/data/data/com.termux/files/home/path/to/app.apk"
+install-apk "$HOME/path/to/app.apk"
 ```
 
-The `apk_path` value must point to a readable `.apk` file inside Termux HOME (`$HOME`). The activity validates the path and shares the file with Android's package installer through a narrowly scoped `FileProvider`.
-
-## Behavior
-
-- If Termux has not been allowed to install unknown apps, Android's per-app permission settings are opened first. Allow the permission and the installer is then launched.
-- Android's standard package installer handles the APK and displays its normal confirmation UI.
-- The app does not silently install packages and does not bypass Android's user-consent or platform security requirements.
-- The shell command starts the installer UI; it is not a synchronous install-result API.
-
-
-## Reusable shell command
-
-The repository also provides `scripts/termux-install-apk`. Install it as `$PREFIX/bin/termux-install-apk` to let any shell command request installation by passing only an APK path:
+The command validates the APK path and calls:
 
 ```bash
-termux-install-apk "$HOME/build/outputs/apk/debug/app-debug.apk"
+content call --uri content://com.termux.apkinstall --method install --arg "/absolute/path/app.apk"
 ```
 
-A script such as `delog` can call the same command; the Android activity is not tied to `delog` or any other caller. The helper validates the APK path and invokes the exported Android activity. The activity logs diagnostic details under the `TermuxApkInstall` Logcat tag and displays a Toast when validation or installer launch fails.
+Termux shell processes run with the Termux app UID, so the provider is declared `exported=false`. Other applications cannot use this provider as an installation endpoint.
 
-To inspect the activity log:
+## Installation flow
+
+1. The shell script validates the APK and invokes the private provider.
+2. The provider starts `InstallApkActivity` inside the Termux app process.
+3. The activity checks the per-app "install unknown apps" permission on Android 8.0+.
+4. The activity creates a `PackageInstaller.Session`, streams the APK into it, and commits the session.
+5. `InstallApkStatusReceiver` handles the result and launches Android's pending user confirmation UI when requested.
+
+The flow uses the Android `PackageInstaller` API directly. It does not invoke `am` or `pm`, does not require C++, and does not install a native executable into `$PREFIX/bin`.
+
+Android may require the user to enable "Allow from this source" for Termux and confirm the installation. This implementation does not bypass Android's user-consent or platform security requirements.
+
+## Local command installation
+
+Copy `scripts/install-apk` to a directory already present in the user's PATH, such as `$HOME/termux-bin/install-apk`. Do not copy it to `$PREFIX/bin` unless that is explicitly desired.
+
+## Diagnostics
 
 ```bash
 logcat -s TermuxApkInstall
