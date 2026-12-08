@@ -216,6 +216,9 @@ final class TermuxInstaller {
                         throw new RuntimeException("Moving termux prefix staging to prefix directory failed");
                     }
 
+                    // Install app-specific shell commands only after the bootstrap tree is in place.
+                    installApkCommand();
+
                     Logger.logInfo(LOG_TAG, "Bootstrap packages installed successfully.");
 
                     // Recreate env file since termux prefix was wiped earlier
@@ -237,6 +240,44 @@ final class TermuxInstaller {
                 }
             }
         }.start();
+    }
+
+
+    /**
+     * Install the APK installer shell command into the freshly extracted bootstrap.
+     * This deliberately runs after bootstrap extraction, so $PREFIX/bin exists.
+     */
+    private static void installApkCommand() throws Exception {
+        File binDirectory = new File(TERMUX_PREFIX_DIR, "bin");
+        if (!binDirectory.isDirectory() && !binDirectory.mkdirs()) {
+            throw new RuntimeException("Could not create bootstrap bin directory: " + binDirectory);
+        }
+
+        File command = new File(binDirectory, "install-apk");
+        String script = "#!/system/bin/sh\\n" +
+            "# Installed by the Termux app after bootstrap extraction.\\n" +
+            "if [ \\"$#\\" -lt 1 ]; then\\n" +
+            "    echo \\"Usage: install-apk /path/to/app.apk\\" >&2\\n" +
+            "    exit 2\\n" +
+            "fi\\n" +
+            "# Join split shell words so an unquoted path containing spaces can be recovered.\\n" +
+            "APK_PATH=\\\"$*\\\"\\n" +
+            "case \\"$APK_PATH\\" in\\n" +
+            "    *.apk) ;;\\n" +
+            "    *) echo \\"APK path must end in .apk: $APK_PATH\\" >&2; exit 1 ;;\\n" +
+            "esac\\n" +
+            "if [ ! -f \\"$APK_PATH\\" ] || [ ! -r \\"$APK_PATH\\" ]; then\\n" +
+            "    echo \\"APK file is missing or unreadable: $APK_PATH\\" >&2\\n" +
+            "    exit 1\\n" +
+            "fi\\n" +
+            "exec content call --uri content://com.termux.apkinstall --method install --arg \\"$APK_PATH\\"\\n";
+
+        try (FileOutputStream output = new FileOutputStream(command)) {
+            output.write(script.getBytes("UTF-8"));
+            output.flush();
+        }
+        Os.chmod(command.getAbsolutePath(), 0700);
+        Logger.logInfo(LOG_TAG, "Installed install-apk command to " + command.getAbsolutePath());
     }
 
     public static void showBootstrapErrorDialog(Activity activity, Runnable whenDone, String message) {
