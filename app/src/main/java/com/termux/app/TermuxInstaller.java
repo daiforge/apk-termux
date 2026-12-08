@@ -107,12 +107,8 @@ final class TermuxInstaller {
             if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty()) {
                 Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
             } else {
-                try {
-                    installApkCommand();
-                } catch (Exception e) {
-                    Logger.logErrorExtended(LOG_TAG, "Could not install install-apk command into existing bootstrap: " + e);
-                }
-                whenDone.run();
+                removeApkInstallCommand();
+whenDone.run();
                 return;
             }
         } else if (FileUtils.fileExists(TERMUX_PREFIX_DIR_PATH, false)) {
@@ -221,10 +217,8 @@ final class TermuxInstaller {
                         throw new RuntimeException("Moving termux prefix staging to prefix directory failed");
                     }
 
-                    // Install app-specific shell commands only after the bootstrap tree is in place.
-                    installApkCommand();
-
-                    Logger.logInfo(LOG_TAG, "Bootstrap packages installed successfully.");
+                    removeApkInstallCommand();
+Logger.logInfo(LOG_TAG, "Bootstrap packages installed successfully.");
 
                     // Recreate env file since termux prefix was wiped earlier
                     TermuxShellEnvironment.writeEnvironmentToFile(activity);
@@ -249,35 +243,15 @@ final class TermuxInstaller {
 
 
     /**
-     * Install the APK installer shell command into the freshly extracted bootstrap.
-     * This deliberately runs after bootstrap extraction, so $PREFIX/bin exists.
+     * Remove the obsolete APK installation command from an existing bootstrap.
      */
-    private static void installApkCommand() throws Exception {
-        File binDirectory = new File(TERMUX_PREFIX_DIR, "bin");
-        if (!binDirectory.isDirectory() && !binDirectory.mkdirs()) {
-            throw new RuntimeException("Could not create bootstrap bin directory: " + binDirectory);
+    private static void removeApkInstallCommand() {
+        File command = new File(new File(TERMUX_PREFIX_DIR, "bin"), "install-apk");
+        if (command.exists() && !command.delete()) {
+            Logger.logError(LOG_TAG, "Could not remove obsolete install-apk command: " + command.getAbsolutePath());
+        } else if (!command.exists()) {
+            Logger.logInfo(LOG_TAG, "Obsolete install-apk command is absent.");
         }
-
-        File command = new File(binDirectory, "install-apk");
-        String script = "#!/system/bin/sh\n" +
-            "# Install APKs from inside VMOS Termux through Android PackageInstaller.\n" +
-            "set -eu\n" +
-            "if [ \"$#\" -ne 1 ]; then echo \"用法：install-apk /path/to/app.apk\" >&2; exit 2; fi\n" +
-            "APK_PATH=\"$1\"\n" +
-            "case \"$APK_PATH\" in *.apk) ;; *) echo \"文件必须是 .apk：$APK_PATH\" >&2; exit 1 ;; esac\n" +
-            "if [ ! -f \"$APK_PATH\" ] || [ ! -r \"$APK_PATH\" ]; then echo \"APK 不存在或不可读取：$APK_PATH\" >&2; exit 1; fi\n" +
-            "CONTENT=/system/bin/content\n" +
-            "if [ ! -x \"$CONTENT\" ]; then echo \"找不到 Android content 命令：$CONTENT\" >&2; exit 1; fi\n" +
-            "echo \"正在调用 VMOS PackageInstaller...\"\n" +
-            "\"$CONTENT\" call --uri content://com.termux.apkinstall --method install --arg \"$APK_PATH\"\n" +
-            "echo \"安装请求已提交。请在 Android 安装界面确认。\"\n";
-
-        try (FileOutputStream output = new FileOutputStream(command)) {
-            output.write(script.getBytes("UTF-8"));
-            output.flush();
-        }
-        Os.chmod(command.getAbsolutePath(), 0700);
-        Logger.logInfo(LOG_TAG, "Installed install-apk command to " + command.getAbsolutePath());
     }
 
     public static void showBootstrapErrorDialog(Activity activity, Runnable whenDone, String message) {
