@@ -1,6 +1,6 @@
 # Shell APK installation API
 
-Termux exposes a private, same-UID Android ContentProvider bridge for shell commands. The shell command uses Android's `content call` utility to invoke the provider; the provider opens the Java installation activity, which installs through the Android `PackageInstaller` session API.
+The APK installer command is written to `$PREFIX/bin/install-apk` by `TermuxInstaller` after the bootstrap tree has been extracted. If a non-empty bootstrap already exists, the app also ensures the command is present before continuing startup. The command is therefore available only after Termux bootstrap setup has completed.
 
 ## Command
 
@@ -8,32 +8,23 @@ Termux exposes a private, same-UID Android ContentProvider bridge for shell comm
 install-apk "$HOME/path/to/app.apk"
 ```
 
-The command validates the APK path and calls:
-
-```bash
-content call --uri content://com.termux.apkinstall --method install --arg "/absolute/path/app.apk"
-```
-
-Termux shell processes run with the Termux app UID, so the provider is declared `exported=false`. Other applications cannot use this provider as an installation endpoint.
+The command invokes Android's `content call` utility to reach the app's private same-UID ContentProvider at `content://com.termux.apkinstall`. The provider starts the Java installation activity, which installs through Android's `PackageInstaller.Session` API.
 
 ## Installation flow
 
-1. The shell script validates the APK and invokes the private provider.
-2. The provider starts `InstallApkActivity` inside the Termux app process.
-3. The activity checks the per-app "install unknown apps" permission on Android 8.0+.
-4. The activity creates a `PackageInstaller.Session`, streams the APK into it, and commits the session.
-5. `InstallApkStatusReceiver` handles the result and launches Android's pending user confirmation UI when requested.
+1. Bootstrap extraction completes (or an existing bootstrap is detected).
+2. `TermuxInstaller` writes `$PREFIX/bin/install-apk` and sets mode `0700`.
+3. The shell command validates the APK and calls the private provider.
+4. `InstallApkActivity` checks the per-app "install unknown apps" permission on Android 8.0+.
+5. The activity creates a `PackageInstaller.Session`, streams the APK into it, and commits the session.
+6. `InstallApkStatusReceiver` handles the result and launches Android's pending user confirmation UI when requested.
 
-The flow uses the Android `PackageInstaller` API directly. It does not invoke `am` or `pm`, does not require C++, and does not install a native executable into `$PREFIX/bin`.
+The flow uses the Android `PackageInstaller` API directly. It does not invoke `am` or `pm`, does not require C++, and does not install a separate helper outside the bootstrap command path.
 
 Android may require the user to enable "Allow from this source" for Termux and confirm the installation. This implementation does not bypass Android's user-consent or platform security requirements.
-
-## Local command installation
-
-Copy `scripts/install-apk` to a directory already present in the user's PATH, such as `$HOME/termux-bin/install-apk`. Do not copy it to `$PREFIX/bin` unless that is explicitly desired.
 
 ## Diagnostics
 
 ```bash
-logcat -s TermuxApkInstall
+logcat -s TermuxApkInstall TermuxInstaller
 ```
