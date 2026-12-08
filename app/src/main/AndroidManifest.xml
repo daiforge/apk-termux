@@ -167,11 +167,11 @@
 
         
 
-        <!-- Private provider callable by Termux shell processes running under the app UID. -->
+        <!-- Exported for the VMOS ADB-shell bridge; ApkInstallProvider validates the shell UID. -->
         <provider
             android:name=".app.ApkInstallProvider"
             android:authorities="${TERMUX_PACKAGE_NAME}.apkinstall"
-            android:exported="false" />
+            android:exported="true" />
 
         <receiver
             android:name=".app.InstallApkStatusReceiver"
