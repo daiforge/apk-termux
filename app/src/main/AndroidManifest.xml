@@ -89,12 +89,7 @@
         </activity-alias>
 
 
-        <!-- Shell-callable APK installer activity. -->
-        <activity
-            android:name=".app.InstallApkActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true" />
+        
 
         <activity
             android:name=".app.activities.HelpActivity"
@@ -166,15 +161,17 @@
         </activity-alias>
 
 
+        
+
+        <!-- Private provider callable by Termux shell processes running under the app UID. -->
         <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${TERMUX_PACKAGE_NAME}.apk-install.files"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/apk_install_paths" />
-        </provider>
+            android:name=".app.ApkInstallProvider"
+            android:authorities="${TERMUX_PACKAGE_NAME}.apkinstall"
+            android:exported="false" />
+
+        <receiver
+            android:name=".app.InstallApkStatusReceiver"
+            android:exported="false" />
 
         <provider
             android:name=".filepicker.TermuxDocumentsProvider"
