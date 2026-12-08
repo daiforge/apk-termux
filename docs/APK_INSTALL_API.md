@@ -18,3 +18,20 @@ The `apk_path` value must point to a readable `.apk` file inside Termux HOME (`$
 - Android's standard package installer handles the APK and displays its normal confirmation UI.
 - The app does not silently install packages and does not bypass Android's user-consent or platform security requirements.
 - The shell command starts the installer UI; it is not a synchronous install-result API.
+
+
+## Reusable shell command
+
+The repository also provides `scripts/termux-install-apk`. Install it as `$PREFIX/bin/termux-install-apk` to let any shell command request installation by passing only an APK path:
+
+```bash
+termux-install-apk "$HOME/build/outputs/apk/debug/app-debug.apk"
+```
+
+A script such as `delog` can call the same command; the Android activity is not tied to `delog` or any other caller. The helper validates the APK path and invokes the exported Android activity. The activity logs diagnostic details under the `TermuxApkInstall` Logcat tag and displays a Toast when validation or installer launch fails.
+
+To inspect the activity log:
+
+```bash
+logcat -s TermuxApkInstall
+```
