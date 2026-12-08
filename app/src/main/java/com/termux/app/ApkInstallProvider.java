@@ -5,14 +5,14 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Bundle;
 
 import java.io.File;
 
 /**
- * Same-UID shell bridge. Termux shell commands run under the app UID, so the
- * non-exported provider can be called with Android's content command without
- * exposing an installation endpoint to other applications.
+ * ADB-shell bridge for starting the in-app PackageInstaller flow inside VMOS.
+ * Only Android's shell UID is allowed to invoke this exported provider.
  */
 public final class ApkInstallProvider extends ContentProvider {
 
@@ -26,6 +26,14 @@ public final class ApkInstallProvider extends ContentProvider {
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         Bundle result = new Bundle();
+
+        // adb shell content runs as Android's shell UID (2000).
+        if (Binder.getCallingUid() != 2000) {
+            result.putBoolean("success", false);
+            result.putString("error", "Only adb shell may call this provider");
+            return result;
+        }
+
         if (!"install".equals(method)) {
             result.putBoolean("success", false);
             result.putString("error", "Unsupported method: " + method);
