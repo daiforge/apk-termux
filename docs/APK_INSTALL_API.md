@@ -1,6 +1,6 @@
-# Shell APK installation API
+# VMOS ADB APK installation API
 
-The APK installer command is written to `$PREFIX/bin/install-apk` by `TermuxInstaller` after the bootstrap tree has been extracted. If a non-empty bootstrap already exists, the app also ensures the command is present before continuing startup. The command is therefore available only after Termux bootstrap setup has completed.
+After bootstrap extraction, `TermuxInstaller` writes the `install-apk` command to `$PREFIX/bin/install-apk`. Existing non-empty bootstraps are also updated during app startup.
 
 ## Command
 
@@ -8,23 +8,24 @@ The APK installer command is written to `$PREFIX/bin/install-apk` by `TermuxInst
 install-apk "$HOME/path/to/app.apk"
 ```
 
-The command invokes Android's `content call` utility to reach the app's private same-UID ContentProvider at `content://com.termux.apkinstall`. The provider starts the Java installation activity, which installs through Android's `PackageInstaller.Session` API.
+Run this command in host Termux, with ADB connected to the VMOS instance. The command validates the local APK, copies it into VMOS under `/sdcard/Download`, and invokes VMOS's Android `content call` command through `adb shell`.
 
-## Installation flow
+Inside VMOS, the Termux APK's `ApkInstallProvider` starts `InstallApkActivity`. The activity installs through Android's `PackageInstaller.Session` API and requests user confirmation when Android requires it.
 
-1. Bootstrap extraction completes (or an existing bootstrap is detected).
-2. `TermuxInstaller` writes `$PREFIX/bin/install-apk` and sets mode `0700`.
-3. The shell command validates the APK and calls the private provider.
-4. `InstallApkActivity` checks the per-app "install unknown apps" permission on Android 8.0+.
-5. The activity creates a `PackageInstaller.Session`, streams the APK into it, and commits the session.
-6. `InstallApkStatusReceiver` handles the result and launches Android's pending user confirmation UI when requested.
+The provider is exported so Android's shell UID can reach it, but it rejects calls unless the Binder caller UID is 2000 (Android shell). A host-side APK path is never passed directly into VMOS; the APK is pushed first.
 
-The flow uses the Android `PackageInstaller` API directly. It does not invoke `am` or `pm`, does not require C++, and does not install a separate helper outside the bootstrap command path.
+## Requirements
 
-Android may require the user to enable "Allow from this source" for Termux and confirm the installation. This implementation does not bypass Android's user-consent or platform security requirements.
+- VMOS is running and connected through ADB.
+- The Termux APK containing this provider is installed inside VMOS.
+- The command is run from host Termux, where `adb` is available.
+- For multiple connected devices, select the intended VMOS device with ADB before running the command.
+
+Android may require enabling "Allow from this source" for Termux and confirming the installation. This implementation does not bypass Android's consent or platform security requirements.
 
 ## Diagnostics
 
 ```bash
-logcat -s TermuxApkInstall TermuxInstaller
+adb shell content call --uri content://com.termux.apkinstall --method install --arg /sdcard/Download/example.apk
+adb logcat -s TermuxApkInstall TermuxInstaller
 ```
