@@ -7,12 +7,13 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.Process;
 
 import java.io.File;
 
 /**
- * ADB-shell bridge for starting the in-app PackageInstaller flow inside VMOS.
- * Only Android's shell UID is allowed to invoke this exported provider.
+ * Termux shell bridge for starting the in-app PackageInstaller flow inside VMOS.
+ * Calls are accepted from this app's UID or Android's shell UID.
  */
 public final class ApkInstallProvider extends ContentProvider {
 
@@ -27,10 +28,11 @@ public final class ApkInstallProvider extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         Bundle result = new Bundle();
 
-        // adb shell content runs as Android's shell UID (2000).
-        if (Binder.getCallingUid() != 2000) {
+        // In-app Termux uses this app UID; UID 2000 is also accepted for adb diagnostics.
+        int callingUid = Binder.getCallingUid();
+        if (callingUid != Process.myUid() && callingUid != 2000) {
             result.putBoolean("success", false);
-            result.putString("error", "Only adb shell may call this provider");
+            result.putString("error", "Caller is not this Termux app or Android shell");
             return result;
         }
 
