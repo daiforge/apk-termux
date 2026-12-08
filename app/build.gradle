@@ -12,6 +12,22 @@ ext {
     packageVariant = System.getenv("TERMUX_PACKAGE_VARIANT") ?: "apt-android-7" // Default: "apt-android-7"
 }
 
+// Shared release signing: credentials stay in the user's Gradle properties.
+def releaseStoreFilePath = providers.gradleProperty("RELEASE_STORE_FILE")
+    .orElse(new File(System.getProperty("user.home"), ".android/release.jks").absolutePath).get()
+def releaseStorePasswordValue = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
+def releaseKeyAliasValue = providers.gradleProperty("RELEASE_KEY_ALIAS").orElse("android-release").get()
+def releaseKeyPasswordValue = providers.gradleProperty("RELEASE_KEY_PASSWORD")
+    .orElse(releaseStorePasswordValue ?: "").get()
+def releaseSigningConfigured = releaseStorePasswordValue &&
+    releaseKeyPasswordValue && file(releaseStoreFilePath).isFile()
+def releaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.toLowerCase().contains("release")
+}
+if (releaseTaskRequested && !releaseSigningConfigured) {
+    throw new GradleException("Release signing is not configured. Set RELEASE_STORE_PASSWORD (and optionally RELEASE_KEY_PASSWORD) in ~/.gradle/gradle.properties and place release.jks at ~/.android/release.jks.")
+}
+
 android {
     namespace "com.termux"
 
@@ -81,6 +97,16 @@ android {
     }
 
     signingConfigs {
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePasswordValue
+                keyAlias releaseKeyAliasValue
+                keyPassword releaseKeyPasswordValue
+            }
+        }
+    }
         debug {
             storeFile file('testkey_untrusted.jks')
             keyAlias 'alias'
@@ -91,6 +117,10 @@ android {
 
     buildTypes {
         release {
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+
             minifyEnabled true
             shrinkResources false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
