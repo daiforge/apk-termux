@@ -1,8 +1,9 @@
 package com.termux.app;
 
 import android.app.Activity;
-import android.content.ClipData;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,76 +11,52 @@ import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
-
 import java.io.File;
-import java.io.IOException;
-import java.util.Locale;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 
-/**
- * 通用 APK 安装入口，供任意 Termux shell 命令通过 am start 调用。
- * 调用格式：am start -W -n com.termux/.app.InstallApkActivity --es apk_path "/绝对路径/app.apk"
- * 最终由 Android 系统安装器显示确认界面，不绕过系统安装授权。
- */
 public final class InstallApkActivity extends Activity {
 
+    public static final String EXTRA_APK_PATH = "apk_path";
     private static final String TAG = "TermuxApkInstall";
     private static final int REQUEST_UNKNOWN_APP_SOURCES = 7301;
-    private File mApkFile;
+    private File apkFile;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        String apkPath = getIntent().getStringExtra("apk_path");
-        Log.i(TAG, "收到 APK 安装请求，路径=" + apkPath);
-
-        if (apkPath == null || apkPath.trim().isEmpty()) {
-            fail("缺少 apk_path 参数");
+        String path = getIntent().getStringExtra(EXTRA_APK_PATH);
+        if (path == null || path.trim().isEmpty()) {
+            fail("Missing APK path");
             return;
         }
 
         try {
-            File home = new File(getFilesDir(), "home").getCanonicalFile();
-            mApkFile = new File(apkPath).getCanonicalFile();
-
-            String homePrefix = home.getPath() + File.separator;
-            if (!mApkFile.getPath().startsWith(homePrefix)) {
-                fail("APK 必须位于 Termux HOME 目录内：" + home.getPath());
+            apkFile = new File(path).getCanonicalFile();
+            if (!apkFile.isFile() || !apkFile.canRead()
+                || !apkFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
+                fail("APK is missing or unreadable: " + apkFile);
                 return;
             }
-            if (!mApkFile.isFile() || !mApkFile.canRead()
-                || !mApkFile.getName().toLowerCase(Locale.ROOT).endsWith(".apk")) {
-                fail("APK 文件不存在、不可读或格式不正确：" + mApkFile.getPath());
-                return;
-            }
-
-            Log.i(TAG, "APK 文件验证通过，大小=" + mApkFile.length());
-            Toast.makeText(this, "正在调用 Android 安装器…", Toast.LENGTH_SHORT).show();
-        } catch (IOException e) {
-            fail("APK 路径解析失败：" + e.getMessage());
+        } catch (Exception e) {
+            fail("Invalid APK path: " + e.getMessage());
             return;
         }
 
-        requestInstallPermissionOrContinue();
-    }
-
-    private void requestInstallPermissionOrContinue() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             && !getPackageManager().canRequestPackageInstalls()) {
-            Intent settingsIntent = new Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:" + getPackageName())
-            );
+            Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + getPackageName()));
             try {
-                startActivityForResult(settingsIntent, REQUEST_UNKNOWN_APP_SOURCES);
+                startActivityForResult(settings, REQUEST_UNKNOWN_APP_SOURCES);
             } catch (Exception e) {
-                fail("无法打开未知应用安装权限设置：" + e.getMessage());
+                fail("Cannot open unknown-app install permission settings: " + e.getMessage());
             }
             return;
         }
 
-        launchPackageInstaller();
+        installWithPackageInstaller();
     }
 
     @Override
@@ -88,38 +65,54 @@ public final class InstallApkActivity extends Activity {
         if (requestCode == REQUEST_UNKNOWN_APP_SOURCES) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                 || getPackageManager().canRequestPackageInstalls()) {
-                launchPackageInstaller();
+                installWithPackageInstaller();
             } else {
-                fail("尚未允许 Termux 安装未知应用");
+                fail("Termux has not been allowed to install unknown apps");
             }
         }
     }
 
-    private void launchPackageInstaller() {
+    private void installWithPackageInstaller() {
+        int sessionId = -1;
         try {
-            Uri apkUri = FileProvider.getUriForFile(
-                this,
-                getPackageName() + ".apk-install.files",
-                mApkFile
-            );
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            sessionId = installer.createSession(params);
 
-            Intent installIntent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
-            installIntent.setDataAndType(
-                apkUri,
-                "application/vnd.android.package-archive"
-            );
-            installIntent.setClipData(ClipData.newRawUri("APK", apkUri));
-            installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PackageInstaller.Session session = installer.openSession(sessionId);
+            try (FileInputStream input = new FileInputStream(apkFile);
+                 OutputStream output = session.openWrite("base.apk", 0, apkFile.length())) {
+                byte[] buffer = new byte[64 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                session.fsync(output);
+            }
 
-            Log.i(TAG, "启动系统安装器，URI=" + apkUri);
-            startActivity(installIntent);
-            Toast.makeText(this, "已打开 Android 系统 APK 安装器", Toast.LENGTH_LONG).show();
+            Intent callback = new Intent(this, InstallApkStatusReceiver.class);
+            callback.setAction(getPackageName() + ".APK_INSTALL_STATUS." + sessionId);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                this, sessionId, callback, flags);
+            session.commit(pendingIntent.getIntentSender());
+            session.close();
+
+            Log.i(TAG, "PackageInstaller session committed: " + sessionId + ", APK=" + apkFile);
+            Toast.makeText(this, "已提交系统安装请求，请按提示确认", Toast.LENGTH_LONG).show();
             finish();
         } catch (Exception e) {
-            Log.e(TAG, "启动系统 APK 安装器失败", e);
-            fail("启动系统 APK 安装器失败：" + e.getClass().getSimpleName()
-                + "：" + e.getMessage());
+            Log.e(TAG, "PackageInstaller failed", e);
+            if (sessionId >= 0) {
+                try {
+                    getPackageManager().getPackageInstaller().abandonSession(sessionId);
+                } catch (Exception ignored) {}
+            }
+            fail("PackageInstaller failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
