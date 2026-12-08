@@ -89,7 +89,7 @@
         </activity-alias>
 
 
-        <!-- Shell-callable APK installer: am start -n com.termux/.app.InstallApkActivity --es apk_path "/path/app.apk" -->
+        <!-- Shell-callable APK installer activity. -->
         <activity
             android:name=".app.InstallApkActivity"
             android:exported="true"
