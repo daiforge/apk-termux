@@ -110,7 +110,7 @@ final class TermuxInstaller {
                 try {
                     installApkCommand();
                 } catch (Exception e) {
-                    Logger.logErrorExtended(LOG_TAG, "Could not install install-apk command into existing bootstrap", e);
+                    Logger.logErrorExtended(LOG_TAG, "Could not install install-apk command into existing bootstrap: " + e);
                 }
                 whenDone.run();
                 return;
