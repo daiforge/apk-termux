@@ -88,6 +88,14 @@
             </intent-filter>
         </activity-alias>
 
+
+        <!-- Shell-callable APK installer: am start -n com.termux/.app.InstallApkActivity --es apk_path "/path/app.apk" -->
+        <activity
+            android:name=".app.InstallApkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
+
         <activity
             android:name=".app.activities.HelpActivity"
             android:exported="false"
@@ -156,6 +164,17 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity-alias>
+
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${TERMUX_PACKAGE_NAME}.apk-install.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/apk_install_paths" />
+        </provider>
 
         <provider
             android:name=".filepicker.TermuxDocumentsProvider"
