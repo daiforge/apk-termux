@@ -104,6 +104,7 @@ android {
                 keyAlias releaseKeyAliasValue
                 keyPassword releaseKeyPasswordValue
             }
+        }
         debug {
             storeFile file('testkey_untrusted.jks')
             keyAlias 'alias'
