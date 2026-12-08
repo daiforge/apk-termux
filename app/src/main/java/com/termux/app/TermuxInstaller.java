@@ -259,18 +259,18 @@ final class TermuxInstaller {
         }
 
         File command = new File(binDirectory, "install-apk");
-        String script = "#!/data/data/com.termux/files/usr/bin/sh\\n" +
-            "# Install APKs from inside VMOS Termux through Android PackageInstaller.\\n" +
-            "set -eu\\n" +
-            "if [ \\"$#\\" -ne 1 ]; then echo \\"用法：install-apk /path/to/app.apk\\" >&2; exit 2; fi\\n" +
-            "APK_PATH=\\\"$1\\\"\\n" +
-            "case \\"$APK_PATH\\" in *.apk) ;; *) echo \\"文件必须是 .apk：$APK_PATH\\" >&2; exit 1 ;; esac\\n" +
-            "if [ ! -f \\"$APK_PATH\\" ] || [ ! -r \\"$APK_PATH\\" ]; then echo \\"APK 不存在或不可读取：$APK_PATH\\" >&2; exit 1; fi\\n" +
-            "CONTENT=/system/bin/content\\n" +
-            "if [ ! -x \\"$CONTENT\\" ]; then echo \\"找不到 Android content 命令：$CONTENT\\" >&2; exit 1; fi\\n" +
-            "echo \\"正在调用 VMOS PackageInstaller...\\"\\n" +
-            "\\\"$CONTENT\\\" call --uri content://com.termux.apkinstall --method install --arg \\"$APK_PATH\\"\\n" +
-            "echo \\"安装请求已提交。请在 Android 安装界面确认。\\"\\n";
+        String script = "#!/system/bin/sh\n" +
+            "# Install APKs from inside VMOS Termux through Android PackageInstaller.\n" +
+            "set -eu\n" +
+            "if [ \"$#\" -ne 1 ]; then echo \"用法：install-apk /path/to/app.apk\" >&2; exit 2; fi\n" +
+            "APK_PATH=\"$1\"\n" +
+            "case \"$APK_PATH\" in *.apk) ;; *) echo \"文件必须是 .apk：$APK_PATH\" >&2; exit 1 ;; esac\n" +
+            "if [ ! -f \"$APK_PATH\" ] || [ ! -r \"$APK_PATH\" ]; then echo \"APK 不存在或不可读取：$APK_PATH\" >&2; exit 1; fi\n" +
+            "CONTENT=/system/bin/content\n" +
+            "if [ ! -x \"$CONTENT\" ]; then echo \"找不到 Android content 命令：$CONTENT\" >&2; exit 1; fi\n" +
+            "echo \"正在调用 VMOS PackageInstaller...\"\n" +
+            "\"$CONTENT\" call --uri content://com.termux.apkinstall --method install --arg \"$APK_PATH\"\n" +
+            "echo \"安装请求已提交。请在 Android 安装界面确认。\"\n";
 
         try (FileOutputStream output = new FileOutputStream(command)) {
             output.write(script.getBytes("UTF-8"));
