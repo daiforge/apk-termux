@@ -97,7 +97,6 @@ android {
     }
 
     signingConfigs {
-    signingConfigs {
         if (releaseSigningConfigured) {
             release {
                 storeFile file(releaseStoreFilePath)
@@ -105,8 +104,6 @@ android {
                 keyAlias releaseKeyAliasValue
                 keyPassword releaseKeyPasswordValue
             }
-        }
-    }
         debug {
             storeFile file('testkey_untrusted.jks')
             keyAlias 'alias'
