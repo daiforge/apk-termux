@@ -90,11 +90,7 @@
 
         
 
-        <activity
-            android:name=".app.InstallApkActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:noHistory="true" />
+
 
         <activity
             android:name=".app.activities.HelpActivity"
@@ -167,15 +163,7 @@
 
         
 
-        <!-- Exported for the VMOS ADB-shell bridge; ApkInstallProvider validates the shell UID. -->
-        <provider
-            android:name=".app.ApkInstallProvider"
-            android:authorities="${TERMUX_PACKAGE_NAME}.apkinstall"
-            android:exported="true" />
 
-        <receiver
-            android:name=".app.InstallApkStatusReceiver"
-            android:exported="false" />
 
         <provider
             android:name=".filepicker.TermuxDocumentsProvider"
