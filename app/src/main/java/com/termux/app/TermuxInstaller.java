@@ -259,42 +259,42 @@ final class TermuxInstaller {
         }
 
         File command = new File(binDirectory, "install-apk");
-        String script = "#!/system/bin/sh\\n" +
-            "# Installed by the Termux app after the bootstrap tree is ready.\\n" +
-            "set -eu\\n" +
-            "if [ \\"$#\\" -lt 1 ]; then\\n" +
-            "    echo \\"Usage: install-apk /path/to/app.apk\\" >&2\\n" +
-            "    exit 2\\n" +
-            "fi\\n" +
-            "# Join split shell words to support the documented unquoted path form.\\n" +
-            "APK_PATH=\\"$*\\"\\n" +
-            "case \\"$APK_PATH\\" in\\n" +
-            "    *.apk) ;;\\n" +
-            "    *) echo \\"APK path must end in .apk: $APK_PATH\\" >&2; exit 1 ;;\\n" +
-            "esac\\n" +
-            "if [ ! -f \\"$APK_PATH\\" ] || [ ! -r \\"$APK_PATH\\" ]; then\\n" +
-            "    echo \\"APK file is missing or unreadable: $APK_PATH\\" >&2\\n" +
-            "    exit 1\\n" +
-            "fi\\n" +
-            "if ! command -v adb >/dev/null 2>&1; then\\n" +
-            "    echo \\"adb command not found in Termux\\" >&2\\n" +
-            "    exit 1\\n" +
-            "fi\\n" +
-            "if ! adb get-state >/dev/null 2>&1; then\\n" +
-            "    echo \\"No connected VMOS ADB device. Connect VMOS with adb first.\\" >&2\\n" +
-            "    exit 1\\n" +
-            "fi\\n" +
-            "REMOTE_APK=\\"/sdcard/Download/.termux-install-apk-$$.apk\\"\\n" +
-            "echo \\"正在复制 APK 到 VMOS...\\"\\n" +
-            "adb push \\"$APK_PATH\\" \\"$REMOTE_APK\\" || exit 1\\n" +
-            "echo \\"正在调用 VMOS PackageInstaller...\\"\\n" +
-            "if adb shell content call --uri content://com.termux.apkinstall --method install --arg \\"$REMOTE_APK\\"; then\\n" +
-            "    echo \\"已向 VMOS 提交安装请求，请在 VMOS 中完成系统确认。\\"\\n" +
-            "else\\n" +
-            "    adb shell rm -f \\"$REMOTE_APK\\" >/dev/null 2>&1 || true\\n" +
-            "    echo \\"VMOS 安装请求调用失败。\\" >&2\\n" +
-            "    exit 1\\n" +
-            "fi\\n";
+        String script = "#!/system/bin/sh\n" +
+            "# Installed by the Termux app after the bootstrap tree is ready.\n" +
+            "set -eu\n" +
+            "if [ \"$#\" -lt 1 ]; then\n" +
+            "    echo \"Usage: install-apk /path/to/app.apk\" >&2\n" +
+            "    exit 2\n" +
+            "fi\n" +
+            "# Join split shell words to support the documented unquoted path form.\n" +
+            "APK_PATH=\"$*\"\n" +
+            "case \"$APK_PATH\" in\n" +
+            "    *.apk) ;;\n" +
+            "    *) echo \"APK path must end in .apk: $APK_PATH\" >&2; exit 1 ;;\n" +
+            "esac\n" +
+            "if [ ! -f \"$APK_PATH\" ] || [ ! -r \"$APK_PATH\" ]; then\n" +
+            "    echo \"APK file is missing or unreadable: $APK_PATH\" >&2\n" +
+            "    exit 1\n" +
+            "fi\n" +
+            "if ! command -v adb >/dev/null 2>&1; then\n" +
+            "    echo \"adb command not found in Termux\" >&2\n" +
+            "    exit 1\n" +
+            "fi\n" +
+            "if ! adb get-state >/dev/null 2>&1; then\n" +
+            "    echo \"No connected VMOS ADB device. Connect VMOS with adb first.\" >&2\n" +
+            "    exit 1\n" +
+            "fi\n" +
+            "REMOTE_APK=\"/sdcard/Download/.termux-install-apk-$$.apk\"\n" +
+            "echo \"正在复制 APK 到 VMOS...\"\n" +
+            "adb push \"$APK_PATH\" \"$REMOTE_APK\" || exit 1\n" +
+            "echo \"正在调用 VMOS PackageInstaller...\"\n" +
+            "if adb shell content call --uri content://com.termux.apkinstall --method install --arg \"$REMOTE_APK\"; then\n" +
+            "    echo \"已向 VMOS 提交安装请求，请在 VMOS 中完成系统确认。\"\n" +
+            "else\n" +
+            "    adb shell rm -f \"$REMOTE_APK\" >/dev/null 2>&1 || true\n" +
+            "    echo \"VMOS 安装请求调用失败。\" >&2\n" +
+            "    exit 1\n" +
+            "fi\n";
 
         try (FileOutputStream output = new FileOutputStream(command)) {
             output.write(script.getBytes("UTF-8"));
