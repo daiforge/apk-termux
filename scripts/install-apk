@@ -1,0 +1,40 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Request APK installation through Termux's private ContentProvider bridge.
+set -Eeuo pipefail
+
+if [[ $# -lt 1 ]]; then
+    echo "用法：install-apk /路径/应用.apk" >&2
+    exit 2
+fi
+
+# Also accept an unquoted path containing spaces by joining the received words.
+APK_PATH="$*"
+APK="$(realpath -e -- "$APK_PATH")" || {
+    echo "APK 文件不存在：$APK_PATH" >&2
+    exit 1
+}
+
+if [[ ! -f "$APK" || ! -r "$APK" || "${APK,,}" != *.apk ]]; then
+    echo "APK 必须是可读取的 .apk 文件：$APK" >&2
+    exit 1
+fi
+
+if ! command -v content >/dev/null 2>&1; then
+    echo "找不到 Android content 命令，无法连接 Termux Java 安装服务。" >&2
+    exit 1
+fi
+
+echo "===== Android PackageInstaller ====="
+echo "APK：$APK"
+
+RESULT="$(content call \
+    --uri content://com.termux.apkinstall \
+    --method install \
+    --arg "$APK" 2>&1)" || {
+    printf '%s\n' "$RESULT" >&2
+    echo "调用 Termux Java 安装服务失败。" >&2
+    exit 1
+}
+
+printf '%s\n' "$RESULT"
+echo "已将请求交给 Termux Java；请在 Android 系统界面确认安装。"
