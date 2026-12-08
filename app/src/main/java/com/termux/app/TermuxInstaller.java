@@ -107,6 +107,11 @@ final class TermuxInstaller {
             if (TermuxFileUtils.isTermuxPrefixDirectoryEmpty()) {
                 Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" exists but is empty or only contains specific unimportant files.");
             } else {
+                try {
+                    installApkCommand();
+                } catch (Exception e) {
+                    Logger.logErrorExtended(LOG_TAG, "Could not install install-apk command into existing bootstrap", e);
+                }
                 whenDone.run();
                 return;
             }
