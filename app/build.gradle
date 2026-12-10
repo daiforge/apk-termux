@@ -29,11 +29,11 @@ if (releaseTaskRequested && !releaseSigningConfigured) {
 }
 
 android {
-    namespace "com.termux"
+    namespace = "com.termux"
 
-    compileSdkVersion project.properties.compileSdkVersion.toInteger()
-    buildToolsVersion project.properties.buildToolsVersion
-    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: project.properties.ndkVersion
+    compileSdk = rootProject.providers.gradleProperty("compileSdkVersion").get().toInteger()
+    buildToolsVersion = rootProject.providers.gradleProperty("buildToolsVersion").get()
+    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: rootProject.providers.gradleProperty("ndkVersion").get()
     def appVersionName = System.getenv("TERMUX_APP_VERSION_NAME") ?: ""
     def apkVersionTag = System.getenv("TERMUX_APK_VERSION_TAG") ?: ""
     def splitAPKsForDebugBuilds = System.getenv("TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS") ?: "1"
@@ -58,10 +58,10 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion.toInteger()
-        targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        versionCode 118
-        versionName "0.118.0"
+        minSdk = rootProject.providers.gradleProperty("minSdkVersion").get().toInteger()
+        targetSdk = rootProject.providers.gradleProperty("targetSdkVersion").get().toInteger()
+        versionCode = 118
+        versionName = "0.118.0"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -86,12 +86,12 @@ android {
 
         splits {
             abi {
-                enable ((gradle.startParameter.taskNames.any { it.contains("Debug") } && splitAPKsForDebugBuilds == "1") ||
+                enable = ((gradle.startParameter.taskNames.any { it.contains("Debug") } && splitAPKsForDebugBuilds == "1") ||
                     (gradle.startParameter.taskNames.any { it.contains("Release") } && splitAPKsForReleaseBuilds == "1"))
                 reset ()
                 include 'arm64-v8a'
                 // Disabled: 'x86', 'x86_64', 'armeabi-v7a'
-                universalApk true
+                universalApk = true
             }
         }
     }
@@ -116,25 +116,25 @@ android {
     buildTypes {
         release {
             if (releaseSigningConfigured) {
-                signingConfig signingConfigs.release
+                signingConfig = signingConfigs.release
             }
 
-            minifyEnabled true
-            shrinkResources false // Reproducible builds
+            minifyEnabled = true
+            shrinkResources = false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
 
         debug {
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
         }
     }
 
     compileOptions {
         // Flag to enable support for the new language APIs
-        coreLibraryDesugaringEnabled true
+        isCoreLibraryDesugaringEnabled = true
 
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     externalNativeBuild {
@@ -149,13 +149,13 @@ android {
 
     testOptions {
         unitTests {
-            includeAndroidResources = true
+            isIncludeAndroidResources = true
         }
     }
 
     packagingOptions {
         jniLibs {
-            useLegacyPackaging true
+            useLegacyPackaging = true
         }
     }
 
@@ -175,7 +175,7 @@ androidComponents {
 }
 
     buildFeatures {
-        buildConfig true
+        buildConfig = true
     }
 }
 
