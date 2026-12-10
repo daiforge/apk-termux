@@ -84,9 +84,9 @@ dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:1.1.5"
 }
 
-task sourceJar(type: Jar) {
+def sourceJar = tasks.register("sourceJar", Jar) {
     from android.sourceSets.main.java.srcDirs
-    archiveClassifier = "sources"
+    archiveClassifier.set("sources")
 }
 
 afterEvaluate {
