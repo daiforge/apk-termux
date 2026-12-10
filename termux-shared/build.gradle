@@ -33,7 +33,6 @@ android {
     }
 
     defaultConfig {
-        compileSdk = rootProject.providers.gradleProperty("compileSdkVersion").get().toInteger()
         minSdk = rootProject.providers.gradleProperty("minSdkVersion").get().toInteger()
         targetSdk = rootProject.providers.gradleProperty("targetSdkVersion").get().toInteger()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
