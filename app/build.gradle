@@ -3,6 +3,7 @@ plugins {
 }
 
 ext {
+    apkVersionTag = System.getenv("TERMUX_APK_VERSION_TAG") ?: ""
     // The packageVariant defines the bootstrap variant that will be included in the app APK.
     // This must be supported by com.termux.shared.termux.TermuxBootstrap.PackageVariant or app will
     // crash at startup.
@@ -35,7 +36,6 @@ android {
     buildToolsVersion = rootProject.providers.gradleProperty("buildToolsVersion").get()
     ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: rootProject.providers.gradleProperty("ndkVersion").get()
     def appVersionName = System.getenv("TERMUX_APP_VERSION_NAME") ?: ""
-    def apkVersionTag = System.getenv("TERMUX_APK_VERSION_TAG") ?: ""
     def splitAPKsForDebugBuilds = System.getenv("TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS") ?: "1"
     def splitAPKsForReleaseBuilds = System.getenv("TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS") ?: "0" // F-Droid does not support split APKs #1904
 
@@ -159,6 +159,11 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+}
+
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.outputs.each { output ->
@@ -171,11 +176,6 @@ androidComponents {
                 output.outputFileName.set("termux-app_" + tag + "_" + (abi ?: "universal") + ".apk")
             }
         }
-    }
-}
-
-    buildFeatures {
-        buildConfig = true
     }
 }
 
