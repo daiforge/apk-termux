@@ -42,7 +42,7 @@ android {
     }
 
     testOptions {
-        unitTests.isReturnDefaultValues = true
+        unitTests.returnDefaultValues = true
     }
 
     publishing {
