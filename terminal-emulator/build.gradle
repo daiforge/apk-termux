@@ -2,15 +2,15 @@ apply plugin: 'com.android.library'
 apply plugin: 'maven-publish'
 
 android {
-    buildToolsVersion project.properties.buildToolsVersion
-    namespace "com.termux.emulator"
+    buildToolsVersion = rootProject.providers.gradleProperty("buildToolsVersion").get()
+    namespace = "com.termux.emulator"
 
-    compileSdkVersion project.properties.compileSdkVersion.toInteger()
-    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: project.properties.ndkVersion
+    compileSdk = rootProject.providers.gradleProperty("compileSdkVersion").get().toInteger()
+    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: rootProject.providers.gradleProperty("ndkVersion").get()
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion.toInteger()
-        targetSdkVersion project.properties.targetSdkVersion.toInteger()
+        minSdk = rootProject.providers.gradleProperty("minSdkVersion").get().toInteger()
+        targetSdk = rootProject.providers.gradleProperty("targetSdkVersion").get().toInteger()
 
         externalNativeBuild {
             ndkBuild {
@@ -25,7 +25,7 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -37,12 +37,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     testOptions {
-        unitTests.returnDefaultValues = true
+        unitTests.isReturnDefaultValues = true
     }
 
     publishing {
@@ -56,7 +56,7 @@ android {
 
 tasks.withType(Test) {
     testLogging {
-        events "started", "passed", "skipped", "failed"
+        events("started", "passed", "skipped", "failed")
     }
 }
 
