@@ -130,6 +130,30 @@ androidComponents {
     }
 }
 
+def bootstrapAsset = layout.projectDirectory.file("src/main/assets/bootstrap-aarch64.zip").asFile
+tasks.register("verifyBootstrapAsset") {
+    doLast {
+        if (!bootstrapAsset.isFile()) {
+            throw new GradleException("Missing official bootstrap asset: ${bootstrapAsset}")
+        }
+        def digest = java.security.MessageDigest.getInstance("SHA-256")
+        bootstrapAsset.withInputStream { input ->
+            byte[] buffer = new byte[8192]
+            int count
+            while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+        }
+        def actual = digest.digest().encodeHex().toString()
+        def expected = "ec8a753279a52b2499a60eaf9845aba34c1e079726ebd5eab0ce6287312b94ba"
+        if (actual != expected) {
+            throw new GradleException("Bootstrap SHA-256 mismatch: expected ${expected}, got ${actual}")
+        }
+        logger.lifecycle("Verified official Termux bootstrap 2026.12.06-r1 (arm64)")
+    }
+}
+tasks.named("preBuild") {
+    dependsOn("verifyBootstrapAsset")
+}
+
 dependencies {
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.robolectric:robolectric:4.10"
