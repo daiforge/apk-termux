@@ -2,9 +2,9 @@ apply plugin: 'com.android.library'
 apply plugin: 'maven-publish'
 
 android {
-    buildToolsVersion project.properties.buildToolsVersion
-    namespace "com.termux.view"
-    compileSdkVersion project.properties.compileSdkVersion.toInteger()
+    buildToolsVersion = rootProject.providers.gradleProperty("buildToolsVersion").get()
+    namespace = "com.termux.view"
+    compileSdk = rootProject.providers.gradleProperty("compileSdkVersion").get().toInteger()
 
     dependencies {
         implementation "androidx.annotation:annotation:1.9.0"
@@ -12,21 +12,21 @@ android {
     }
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion.toInteger()
-        targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
+        minSdk = rootProject.providers.gradleProperty("minSdkVersion").get().toInteger()
+        targetSdk = rootProject.providers.gradleProperty("targetSdkVersion").get().toInteger()
+        testInstrumentationRunner = "android.support.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
 
     publishing {
