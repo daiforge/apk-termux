@@ -65,9 +65,9 @@ dependencies {
     testImplementation "junit:junit:4.13.2"
 }
 
-task sourceJar(type: Jar) {
+def sourceJar = tasks.register("sourceJar", Jar) {
     from android.sourceSets.main.java.srcDirs
-    archiveClassifier = "sources"
+    archiveClassifier.set("sources")
 }
 
 afterEvaluate {
